@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rain Mode</title>
+  <style>
+    :root {
+      --bg-gradient-start: #0f1c2e;
+      --bg-gradient-end: #1f3a5f;
+      --primary-color: #3498db;
+      --primary-dark: #2980b9;
+      --text-color: #ecf0f1;
+      --dark-bg: #2c3e50;
+      --dark-border: #34495e;
+      --gray: #95a5a6;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+      --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.7);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .container {
+      padding: 40px 30px;
+      max-width: 350px;
+      width: 100%;
+      position: relative;
+    }
+
+    /* Переключатели */
+    .switches {
+      display: flex;
+      justify-content: center;
+      gap: 50px;
+      margin-bottom: 40px;
+    }
+
+    .switch-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .icon {
+      font-size: 3em;
+      opacity: 0.6;
+      transition: all 0.3s ease;
+      filter: drop-shadow(var(--shadow-md));
+    }
+
+    .switch-item.active .icon {
+      opacity: 1;
+      transform: scale(1.1);
+      filter: drop-shadow(var(--shadow-lg));
+    }
+
+    /* Стили переключателя */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 60px;
+      height: 30px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--dark-bg);
+      transition: 0.4s;
+      border-radius: 30px;
+      border: 2px solid var(--dark-border);
+    }
+
+    .slider::before {
+      position: absolute;
+      content: '';
+      height: 22px;
+      width: 22px;
+      left: 2px;
+      bottom: 2px;
+      background: var(--gray);
+      transition: 0.4s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--primary-color);
+      border-color: var(--primary-dark);
+    }
+
+    input:checked + .slider::before {
+      transform: translateX(30px);
+      background: var(--text-color);
+    }
+
+    /* Группы контролов */
+    .control-group {
+      margin-bottom: 30px;
+      opacity: 0.4;
+      transition: opacity 0.3s ease;
+    }
+
+    .control-group.active {
+      opacity: 1;
+    }
+
+    .label {
+      color: var(--text-color);
+      font-size: 1em;
+      margin-bottom: 12px;
+      text-align: center;
+      font-weight: 500;
+      text-shadow: var(--shadow-sm);
+    }
+
+    /* Ползунки громкости */
+    .volume-control {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .volume-slider {
+      flex: 1;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--dark-bg);
+      outline: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      border: 1px solid var(--dark-border);
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--primary-color);
+      cursor: pointer;
+      border: 2px solid var(--text-color);
+      box-shadow: var(--shadow-md);
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--primary-color);
+      cursor: pointer;
+      border: 2px solid var(--text-color);
+      box-shadow: var(--shadow-md);
+    }
+
+    .volume-value {
+      color: var(--text-color);
+      font-size: 0.9em;
+      min-width: 40px;
+      text-align: right;
+      text-shadow: var(--shadow-sm);
+    }
+
+    /* Кнопка интенсивности */
+    .intensity-group {
+      margin-bottom: 35px;
+      text-align: center;
+    }
+
+    .intensity-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .intensity-btn {
+      padding: 8px 16px;
+      background: var(--dark-bg);
+      color: var(--text-color);
+      border: 2px solid var(--dark-border);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85em;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      text-shadow: var(--shadow-sm);
+    }
+
+    .intensity-btn:hover {
+      border-color: var(--primary-color);
+      transform: translateY(-1px);
+    }
+
+    .intensity-btn.active {
+      background: var(--primary-color);
+      border-color: var(--primary-dark);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Эффект молнии */
+    .lightning-flash {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.9);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+      transition: opacity 0.1s ease;
+    }
+
+    .lightning-flash.active {
+      opacity: 0.7;
+    }
+
+    /* Адаптивность */
+    @media (max-width: 480px) {
+      .container {
+        padding: 30px 20px;
+      }
+      .switches {
+        gap: 40px;
+      }
+      .icon {
+        font-size: 2.5em;
+      }
+      .intensity-buttons {
+        gap: 8px;
+      }
+      .intensity-btn {
+        padding: 6px 12px;
+        font-size: 0.8em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Переключатели -->
+    <div class="switches">
+      <div class="switch-item">
+        <div class="icon">💧</div>
+        <label class="switch">
+          <input type="checkbox" id="rainSwitch">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="switch-item">
+        <div class="icon">⚡</div>
+        <label class="switch">
+          <input type="checkbox" id="thunderSwitch">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Интенсивность грома -->
+    <div class="intensity-group">
+      <div class="label">Интенсивность грома</div>
+      <div class="intensity-buttons">
+        <button class="intensity-btn" data-intensity="low">Низкая</button>
+        <button class="intensity-btn" data-intensity="medium">Средняя</button>
+        <button class="intensity-btn active" data-intensity="high">Высокая</button>
+      </div>
+    </div>
+
+    <!-- Громкость дождя -->
+    <div class="control-group" id="rainVolumeGroup">
+      <div class="label">Громкость дождя</div>
+      <div class="volume-control">
+        <input type="range" id="rainVolumeSlider" class="volume-slider" min="0" max="100" value="50">
+        <span id="rainVolumeText" class="volume-value">50%</span>
+      </div>
+    </div>
+
+    <!-- Громкость грома -->
+    <div class="control-group" id="thunderVolumeGroup">
+      <div class="label">Громкость грома</div>
+      <div class="volume-control">
+        <input type="range" id="thunderVolumeSlider" class="volume-slider" min="0" max="100" value="50">
+        <span id="thunderVolumeText" class="volume-value">50%</span>
+      </div>
+    </div>
+
+    <!-- Аудио: дождь -->
+    <audio id="rainSound" loop>
+      <source src="sounds/rain1.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Эффект молнии -->
+    <div id="lightningFlash" class="lightning-flash"></div>
+  </div>
+
+  <script>
+    class RainSoundApp {
+      constructor() {
+        this.audioElements = {
+          rain: document.getElementById('rainSound')
+        };
+
+        this.controls = {
+          rainSwitch: document.getElementById('rainSwitch'),
+          thunderSwitch: document.getElementById('thunderSwitch'),
+          rainVolumeSlider: document.getElementById('rainVolumeSlider'),
+          thunderVolumeSlider: document.getElementById('thunderVolumeSlider'),
+          rainVolumeText: document.getElementById('rainVolumeText'),
+          thunderVolumeText: document.getElementById('thunderVolumeText'),
+          intensityButtons: document.querySelectorAll('.intensity-btn')
+        };
+
+        this.groups = {
+          rainVolume: document.getElementById('rainVolumeGroup'),
+          thunderVolume: document.getElementById('thunderVolumeGroup')
+        };
+
+        // Уровни интенсивности
+        this.intensityLevels = {
+          'low': { min: 21000, max: 42000, name: 'Низкая' },
+          'medium': { min: 14000, max: 28000, name: 'Средняя' },
+          'high': { min: 7000, max: 17000, name: 'Высокая' }
+        };
+
+        this.currentIntensity = 'high';
+
+        this.state = {
+          isRainPlaying: false,
+          isThunderPlaying: false,
+          rainVolume: 0.5,
+          thunderVolume: 0.5,
+          dropsVolume: 0.35, // Фиксированная громкость капель (35%)
+          dropSounds: [
+            'sounds/drop1.mp3',
+            'sounds/drop2.mp3',
+            'sounds/drop3.mp3'
+          ],
+          thunderSounds: [
+            'sounds/thunder1.mp3',
+            'sounds/thunder2.mp3',
+            'sounds/thunder3.mp3',
+            'sounds/thunder4.mp3',
+            'sounds/thunder5.mp3',
+            'sounds/thunder6.mp3',
+            'sounds/thunder7.mp3',
+            'sounds/thunder8.mp3',
+            'sounds/thunder9.mp3',
+            'sounds/thunder10.mp3'
+          ],
+          thunderIntervalId: null,
+          dropsIntervalId: null
+        };
+
+        this.init();
+      }
+
+      init() {
+        this.setupEventListeners();
+        this.loadAudioPreferences();
+        this.updateRainVolume();
+        this.updateThunderVolume();
+      }
+
+      setupEventListeners() {
+        // Переключатель дождя
+        this.controls.rainSwitch.addEventListener('change', (e) => {
+          if (e.target.checked) {
+            this.state.isRainPlaying = true;
+            this.startRainSound();
+            this.startDropsLoop(); // Автоматически запускаем капли
+          } else {
+            this.stopRainSound();
+            this.stopDropsLoop(); // Автоматически останавливаем капли
+          }
+          this.updateUI();
+          this.saveAudioPreferences();
+        });
+
+        // Переключатель грома
+        this.controls.thunderSwitch.addEventListener('change', (e) => {
+          this.state.isThunderPlaying = e.target.checked;
+          if (this.state.isThunderPlaying) {
+            this.startThunderLoop();
+          } else {
+            this.stopThunderLoop();
+          }
+          this.updateUI();
+          this.saveAudioPreferences();
+        });
+
+        // Громкость дождя
+        this.controls.rainVolumeSlider.addEventListener('input', (e) => {
+          this.state.rainVolume = parseInt(e.target.value) / 100;
+          this.updateRainVolume();
+          this.saveAudioPreferences();
+        });
+
+        // Громкость грома
+        this.controls.thunderVolumeSlider.addEventListener('input', (e) => {
+          this.state.thunderVolume = parseInt(e.target.value) / 100;
+          this.updateThunderVolume();
+          this.saveAudioPreferences();
+        });
+
+        // Кнопки интенсивности
+        this.controls.intensityButtons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            const intensity = btn.dataset.intensity;
+            this.setIntensity(intensity);
+          });
+        });
+
+        // Полноэкранный режим (F11)
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'F11') {
+            e.preventDefault();
+            this.toggleFullscreen();
+          }
+        });
+      }
+
+      // Установка интенсивности
+      setIntensity(intensity) {
+        if (this.currentIntensity === intensity) return;
+        
+        this.currentIntensity = intensity;
+        
+        this.controls.intensityButtons.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.intensity === intensity);
+        });
+        
+        if (this.state.isThunderPlaying) {
+          this.stopThunderLoop();
+          setTimeout(() => {
+            if (this.state.isThunderPlaying) {
+              this.startThunderLoop();
+            }
+          }, 100);
+        }
+        
+        this.saveAudioPreferences();
+      }
+
+      getRandomThunderInterval() {
+        const { min, max } = this.intensityLevels[this.currentIntensity];
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      getRandomDropInterval() {
+        // Капли падают каждые 3-7 секунд (средняя частота)
+        return Math.floor(Math.random() * 4000) + 3000;
+      }
+
+      toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(err => {
+            console.log('Ошибка входа в полноэкранный режим:', err);
+          });
+        } else {
+          document.exitFullscreen();
+        }
+      }
+
+      updateUI() {
+        const rainItem = this.controls.rainSwitch.closest('.switch-item');
+        const thunderItem = this.controls.thunderSwitch.closest('.switch-item');
+
+        rainItem.classList.toggle('active', this.state.isRainPlaying);
+        thunderItem.classList.toggle('active', this.state.isThunderPlaying);
+
+        this.groups.rainVolume.classList.toggle('active', this.state.isRainPlaying);
+        this.groups.thunderVolume.classList.toggle('active', this.state.isThunderPlaying);
+      }
+
+      startRainSound() {
+        this.audioElements.rain.volume = this.state.rainVolume;
+        this.audioElements.rain.loop = true;
+        this.audioElements.rain.play()
+          .catch(error => {
+            console.error('Ошибка воспроизведения дождя:', error);
+            this.state.isRainPlaying = false;
+            this.controls.rainSwitch.checked = false;
+            this.updateUI();
+          });
+      }
+
+      stopRainSound() {
+        this.audioElements.rain.pause();
+        this.audioElements.rain.currentTime = 0;
+        this.state.isRainPlaying = false;
+      }
+
+      createDropAudio(src) {
+        const audio = new Audio(src);
+        audio.volume = this.state.dropsVolume; // Фиксированная громкость 35%
+        return audio;
+      }
+
+      playRandomDrop() {
+        if (!this.state.isRainPlaying) return; // Капли играют только когда дождь включен
+
+        const delay = this.getRandomDropInterval();
+        
+        this.state.dropsIntervalId = setTimeout(() => {
+          if (!this.state.isRainPlaying) return;
+
+          const randomDrop = this.state.dropSounds[
+            Math.floor(Math.random() * this.state.dropSounds.length)
+          ];
+
+          const drop = this.createDropAudio(randomDrop);
+          drop.play().catch(e => console.warn('Не удалось воспроизвести каплю:', e));
+
+          this.playRandomDrop();
+        }, delay);
+      }
+
+      startDropsLoop() {
+        if (this.state.dropsIntervalId) return;
+        this.playRandomDrop();
+      }
+
+      stopDropsLoop() {
+        if (this.state.dropsIntervalId) {
+          clearTimeout(this.state.dropsIntervalId);
+          this.state.dropsIntervalId = null;
+        }
+      }
+
+      createThunderAudio(src) {
+        const audio = new Audio(src);
+        audio.volume = this.state.thunderVolume;
+        return audio;
+      }
+
+      playRandomThunder() {
+        if (!this.state.isThunderPlaying) return;
+
+        const delay = this.getRandomThunderInterval();
+        
+        this.state.thunderIntervalId = setTimeout(() => {
+          if (!this.state.isThunderPlaying) return;
+
+          const randomSound = this.state.thunderSounds[
+            Math.floor(Math.random() * this.state.thunderSounds.length)
+          ];
+
+          const flash = document.getElementById('lightningFlash');
+          flash.classList.add('active');
+          setTimeout(() => flash.classList.remove('active'), 100);
+
+          const thunder = this.createThunderAudio(randomSound);
+          thunder.addEventListener('ended', () => {
+            if (this.state.isThunderPlaying) {
+              this.playRandomThunder();
+            }
+          });
+          
+          thunder.play().catch(e => {
+            console.warn('Не удалось воспроизвести гром:', e);
+            if (this.state.isThunderPlaying) {
+              this.playRandomThunder();
+            }
+          });
+        }, delay);
+      }
+
+      startThunderLoop() {
+        if (this.state.thunderIntervalId) return;
+        this.playRandomThunder();
+      }
+
+      stopThunderLoop() {
+        if (this.state.thunderIntervalId) {
+          clearTimeout(this.state.thunderIntervalId);
+          this.state.thunderIntervalId = null;
+        }
+      }
+
+      updateRainVolume() {
+        this.audioElements.rain.volume = this.state.rainVolume;
+        this.controls.rainVolumeText.textContent = Math.round(this.state.rainVolume * 100) + '%';
+      }
+
+      updateThunderVolume() {
+        this.controls.thunderVolumeText.textContent = Math.round(this.state.thunderVolume * 100) + '%';
+      }
+
+      saveAudioPreferences() {
+        const preferences = {
+          isRainPlaying: this.state.isRainPlaying,
+          isThunderPlaying: this.state.isThunderPlaying,
+          rainVolume: this.state.rainVolume,
+          thunderVolume: this.state.thunderVolume,
+          intensity: this.currentIntensity
+        };
+        localStorage.setItem('rainSoundPreferences', JSON.stringify(preferences));
+      }
+
+      loadAudioPreferences() {
+        const saved = localStorage.getItem('rainSoundPreferences');
+        if (saved) {
+          try {
+            const preferences = JSON.parse(saved);
+
+            this.state.rainVolume = preferences.rainVolume ?? 0.5;
+            this.state.thunderVolume = preferences.thunderVolume ?? 0.5;
+            this.currentIntensity = preferences.intensity ?? 'high';
+
+            this.controls.intensityButtons.forEach(btn => {
+              btn.classList.toggle('active', btn.dataset.intensity === this.currentIntensity);
+            });
+
+            this.controls.rainVolumeSlider.value = Math.round(this.state.rainVolume * 100);
+            this.controls.thunderVolumeSlider.value = Math.round(this.state.thunderVolume * 100);
+
+            this.controls.rainSwitch.checked = preferences.isRainPlaying ?? false;
+            this.controls.thunderSwitch.checked = preferences.isThunderPlaying ?? false;
+
+            if (preferences.isRainPlaying) {
+              this.state.isRainPlaying = true;
+              setTimeout(() => {
+                this.startRainSound();
+                this.startDropsLoop(); // Автозапуск капель
+              }, 500);
+            }
+
+            if (preferences.isThunderPlaying) {
+              this.state.isThunderPlaying = true;
+              setTimeout(() => this.startThunderLoop(), 1000);
+            }
+
+            this.updateUI();
+          } catch (error) {
+            console.error('Ошибка загрузки настроек:', error);
+          }
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      new RainSoundApp();
+    });
+  </script>
+</body>
+</html>
